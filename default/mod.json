@@ -13,6 +13,5 @@
 	"description": "{{ description }}",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
-		"geode.imgui": ">=v1.0.0"
 	}
 }
