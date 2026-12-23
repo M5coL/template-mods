@@ -8,26 +8,25 @@ bool s_menuAberto = true;
 bool s_noclip = false;
 float s_speedhack = 1.0f;
 
-// Abre e fecha a overlay com a tecla TAB no Geode v6
-$execute {
-    KeyboardInputEvent().listen([](KeyboardInputData& data) {
-        if (data.action == KeyboardInputData::Action::Press && data.key == KEY_Tab) {
-            s_menuAberto = !s_menuAberto;
-            return ListenerResult::Stop;
-        }
-        return ListenerResult::Propagate;
-    }).leak();
-}
-
-// Desenha as janelas flutuantes estilo Mega Hack
+// Desenha o botão de abrir/fechar e as janelas flutuantes estilo Mega Hack
 $on_mod(Loaded) {
     ImGuiCocos::get().setup([] {
         ImGui::StyleColorsDark();
     }).draw([] {
+        // Botão flutuante discreto no canto superior esquerdo para abrir/fechar
+        ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_Always);
+        ImGui::SetNextWindowBgAlpha(0.5f);
+        if (ImGui::Begin("##ToggleBtn", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
+            if (ImGui::Button(s_menuAberto ? "Fechar MH" : "Abrir MH")) {
+                s_menuAberto = !s_menuAberto;
+            }
+        }
+        ImGui::End();
+
         if (!s_menuAberto) return;
 
         // Janela 1: Player
-        ImGui::SetNextWindowPos(ImVec2(30, 30), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowPos(ImVec2(30, 55), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(210, 160), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Player")) {
             ImGui::Checkbox("Noclip", &s_noclip);
@@ -35,11 +34,11 @@ $on_mod(Loaded) {
         }
         ImGui::End();
 
-        // Janela 2: Status (ao lado da primeira)
-        ImGui::SetNextWindowPos(ImVec2(250, 30), ImGuiCond_FirstUseEver);
+        // Janela 2: Info (ao lado da primeira)
+        ImGui::SetNextWindowPos(ImVec2(250, 55), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(210, 160), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Info")) {
-            ImGui::Text("Pressione TAB para ocultar");
+            ImGui::Text("Mega Overlay v1.0");
             ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
         }
         ImGui::End();
