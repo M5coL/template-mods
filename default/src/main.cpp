@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/CCKeyboardDispatcher.hpp>
 #include <imgui-cocos.hpp>
 
 using namespace geode::prelude;
@@ -9,18 +8,18 @@ bool s_menuAberto = true;
 bool s_noclip = false;
 float s_speedhack = 1.0f;
 
-// open e off a overlay with TAB keyboard Bluetooth
-class $modify(MyKeyboard, CCKeyboardDispatcher) {
-    bool dispatchKeyboardMSG(enumKeyCodes key, bool isKeyDown, bool isKeyRepeat, double timestamp) {
-        if (isKeyDown && !isKeyRepeat && key == KEY_Tab) {
+// Abre e fecha a overlay com a tecla TAB no Geode v6
+$execute {
+    KeyboardInputEvent().listen([](KeyboardInputData& data) {
+        if (data.action == KeyboardInputData::Action::Press && data.key == KEY_Tab) {
             s_menuAberto = !s_menuAberto;
-            return true;
+            return ListenerResult::Stop;
         }
-        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, isKeyDown, isKeyRepeat, timestamp);
-    }
-};
+        return ListenerResult::Propagate;
+    }).leak();
+}
 
-// draw janelas desing Mega Hack
+// Desenha as janelas flutuantes estilo Mega Hack
 $on_mod(Loaded) {
     ImGuiCocos::get().setup([] {
         ImGui::StyleColorsDark();
@@ -36,7 +35,7 @@ $on_mod(Loaded) {
         }
         ImGui::End();
 
-        // janela 2
+        // Janela 2: Status (ao lado da primeira)
         ImGui::SetNextWindowPos(ImVec2(250, 30), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(210, 160), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Info")) {
@@ -47,7 +46,7 @@ $on_mod(Loaded) {
     });
 }
 
-// add noclip and speedhack in level
+// Aplica Noclip e Speedhack na fase
 class $modify(MyPlayLayer, PlayLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (s_noclip) return;
