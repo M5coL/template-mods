@@ -25,7 +25,6 @@ bool s_copyHack = false;
 
 bool s_noTrail = false;
 bool s_forceTrail = false;
-bool s_noWavePulse = false;
 bool s_hidePlayer = false;
 bool s_hideAttempts = false;
 
@@ -122,7 +121,6 @@ $on_mod(Loaded) {
         if (ImGui::Begin("Visual")) {
             ImGui::Checkbox("No Trail", &s_noTrail);
             ImGui::Checkbox("Force Trail", &s_forceTrail);
-            ImGui::Checkbox("No Wave Pulse", &s_noWavePulse);
             ImGui::Checkbox("Hide Player", &s_hidePlayer);
             ImGui::Checkbox("Hide Attempts", &s_hideAttempts);
         }
@@ -171,8 +169,8 @@ $on_mod(Loaded) {
 }
 
 class $modify(MHPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
         if (s_autoPractice) {
             this->togglePracticeMode(true);
         }
@@ -219,9 +217,6 @@ class $modify(MHPlayerObject, PlayerObject) {
             m_regularTrail->setVisible(false);
         } else if (s_forceTrail && m_regularTrail) {
             m_regularTrail->setVisible(true);
-        }
-        if (s_noWavePulse) {
-            m_waveSize = 1.0f;
         }
         if (s_hidePlayer) {
             this->setVisible(false);
