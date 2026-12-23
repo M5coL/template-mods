@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [android64, android32]
+        platform: [Android64, Android32]
 
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +21,7 @@ jobs:
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: latest
           target: ${{ matrix.platform }}
           path: default
 
