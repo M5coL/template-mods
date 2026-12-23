@@ -21,7 +21,7 @@ jobs:
         uses: geode-sdk/build-geode-mod@main
         with:
           platform: ${{ matrix.platform }}
-          directory: default
+          project-dir: default
           upload: false
 
       - name: Upload .geode file
