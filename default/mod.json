@@ -1,17 +1,14 @@
 {
-	"geode": "{{ geode }}",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ M5coL.MegaOverlay }}",
-	"name": "{{ mega overay }}",
-	"version": "{{ version }}",
-	"developer": "{{ M5coL GD }}",
-	"description": "{{ description }}",
-	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
-	}
+	"id": "m5col.mega_overlay",
+	"name": "mega overlay",
+	"version": "v1.0.0-beta.1",
+	"developer": "M5coL GD",
+	"description": "this mod add mega hack overlay PC for moblie"
 }
