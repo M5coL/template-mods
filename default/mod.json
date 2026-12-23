@@ -6,7 +6,7 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ M5coL.pocket-menu }}",
+	"id": "{{ m5col.pocket-menu }}",
 	"name": "{{ pocket menu }}",
 	"version": "{{ v1.0.0-beta }}",
 	"developer": "{{ M5coL }}",
