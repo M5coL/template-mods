@@ -9,18 +9,18 @@ bool s_menuAberto = true;
 bool s_noclip = false;
 float s_speedhack = 1.0f;
 
-// Abre e fecha a overlay com a tecla TAB do teclado Bluetooth
+// open e off a overlay with TAB keyboard Bluetooth
 class $modify(MyKeyboard, CCKeyboardDispatcher) {
-    bool dispatchKeyboardMSG(enumKeyCodes key, bool isKeyDown, bool isKeyRepeat) {
+    bool dispatchKeyboardMSG(enumKeyCodes key, bool isKeyDown, bool isKeyRepeat, double timestamp) {
         if (isKeyDown && !isKeyRepeat && key == KEY_Tab) {
             s_menuAberto = !s_menuAberto;
             return true;
         }
-        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, isKeyDown, isKeyRepeat);
+        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, isKeyDown, isKeyRepeat, timestamp);
     }
 };
 
-// Desenha as janelas flutuantes estilo Mega Hack
+// draw janelas desing Mega Hack
 $on_mod(Loaded) {
     ImGuiCocos::get().setup([] {
         ImGui::StyleColorsDark();
@@ -36,7 +36,7 @@ $on_mod(Loaded) {
         }
         ImGui::End();
 
-        // Janela 2: Status (ao lado da primeira)
+        // janela 2
         ImGui::SetNextWindowPos(ImVec2(250, 30), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(210, 160), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Info")) {
@@ -47,7 +47,7 @@ $on_mod(Loaded) {
     });
 }
 
-// Aplica Noclip e Speedhack na fase
+// add noclip and speedhack in level
 class $modify(MyPlayLayer, PlayLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         if (s_noclip) return;
