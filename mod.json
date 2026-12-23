@@ -1,1 +1,9 @@
-
+{
+  "geode": "6.1.0",
+  "gd": { "android": "2.2091", "ios": "2.2091" },
+  "id": "M5coL.pocket-menu",
+  "name": "Pocket Menu",
+  "version": "v1.0.0",
+  "developer": "M5coL",
+  "description": "Menu flutuante de hacks para celular."
+}
