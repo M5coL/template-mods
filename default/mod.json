@@ -6,10 +6,10 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
+	"id": "{{ M5coL.pocket-menu }}",
+	"name": "{{ pocket menu }}",
+	"version": "{{ v1.0.0-beta }}",
+	"developer": "{{ M5coL }}",
 	"description": "{{ description }}",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
