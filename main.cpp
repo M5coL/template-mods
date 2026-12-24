@@ -5,6 +5,8 @@
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/HardStreak.hpp>
+#include <Geode/modify/GameManager.hpp>
+#include <Geode/modify/AchievementNotifier.hpp>
 #include <Geode/modify/CCKeyboardDispatcher.hpp>
 
 using namespace geode::prelude;
@@ -151,6 +153,20 @@ class ModMenu : public CCLayerColor {
         this->addButton(spd, text("300%"), {82.f, rowY(spd, 4)}, [this] { this->setSpeed(300); });
         this->addButton(spd, text("Normal"), {W / 2, rowY(spd, 5)}, [this] { this->setSpeed(100); });
 
+        auto visual = this->makeWindow("Visual", {120.f, top - 159.f}, 4);
+        this->addToggle(visual, 0, "Sem efeito spider", "no-spider-fx");
+        this->addToggle(visual, 1, "Sem efeito final", "no-end-fx");
+        this->addToggle(visual, 2, "Sem aviso conquista", "no-achievement");
+        this->addToggle(visual, 3, "Auto pratica", "auto-practice");
+
+        auto info = this->makeWindow("Info", {236.f, top - 108.f}, 2);
+        this->addToggle(info, 0, "Mostrar relogio", "show-clock");
+        this->addToggle(info, 1, "Mostrar tempo", "show-time");
+
+        auto bypass = this->makeWindow("Bypass", {352.f, top - 125.f}, 2);
+        this->addToggle(bypass, 0, "Todos os icones", "all-icons");
+        this->addToggle(bypass, 1, "Todas as cores", "all-colors");
+
         auto closeMenu = CCMenu::create();
         closeMenu->setPosition({0.f, 0.f});
         closeMenu->setTouchPriority(-501);
@@ -294,12 +310,23 @@ class $modify(PMPlayLayer, PlayLayer) {
         bool cheated = false;
         int deaths = 0;
         float hue = 0.f;
+        float time = 0.f;
         CCLabelBMFont* indicator = nullptr;
         CCLabelBMFont* info = nullptr;
         GameObject* antiCheat = nullptr;
     };
 
+    void setupHasCompleted() {
+        PlayLayer::setupHasCompleted();
+        if (isOn("auto-practice")) this->togglePracticeMode(true);
+    }
+
+    void showCompleteEffect() {
+        if (!isOn("no-end-fx")) PlayLayer::showCompleteEffect();
+    }
+
     void resetLevel() {
+        m_fields->time = 0.f;
         m_fields->cheated = cheating();
         PlayLayer::resetLevel();
     }
@@ -351,6 +378,14 @@ class $modify(PMPlayLayer, PlayLayer) {
         if (isOn("show-fps") && frame > 0.f) str += fmt::format("FPS {:.0f}\n", 1.f / frame);
         if (isOn("show-percent")) str += fmt::format("{:.2f}%\n", this->getCurrentPercent());
         if (isOn("show-deaths")) str += fmt::format("Mortes {}\n", m_fields->deaths);
+        m_fields->time += dt;
+        if (isOn("show-time")) str += fmt::format("Tempo {:.1f}s\n", m_fields->time);
+        if (isOn("show-clock")) {
+            std::time_t now = std::time(nullptr);
+            char buffer[16] = {};
+            std::strftime(buffer, sizeof(buffer), "%H:%M", std::localtime(&now));
+            str += buffer;
+        }
         m_fields->info->setString(str.c_str());
     }
 
@@ -402,6 +437,10 @@ class $modify(PlayerObject) {
         return PlayerObject::pushButton(button);
     }
 
+    void playSpiderDashEffect(CCPoint from, CCPoint to) {
+        if (!isOn("no-spider-fx")) PlayerObject::playSpiderDashEffect(from, to);
+    }
+
     void playDeathEffect() {
         if (!isOn("no-death-fx")) PlayerObject::playDeathEffect();
     }
@@ -431,5 +470,23 @@ class $modify(HardStreak) {
     void updateStroke(float dt) {
         if (isOn("no-wave-pulse")) m_pulseSize = 1.f;
         HardStreak::updateStroke(dt);
+    }
+};
+
+class $modify(GameManager) {
+    bool isIconUnlocked(int id, IconType type) {
+        return isOn("all-icons") || GameManager::isIconUnlocked(id, type);
+    }
+
+    bool isColorUnlocked(int id, UnlockType type) {
+        return isOn("all-colors") || GameManager::isColorUnlocked(id, type);
+    }
+};
+
+class $modify(AchievementNotifier) {
+    void notifyAchievement(char const* title, char const* desc, char const* icon, bool quest) {
+        if (!isOn("no-achievement")) {
+            AchievementNotifier::notifyAchievement(title, desc, icon, quest);
+        }
     }
 };
