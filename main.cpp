@@ -3,42 +3,51 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/CCKeyboardDispatcher.hpp>
 
 using namespace geode::prelude;
 
 static bool isOn(char const* key) {
     return Mod::get()->getSavedValue<bool>(key, false);
 }
-// velocidade em porcentagem (100 = normal)
 static int speed() {
     return Mod::get()->getSavedValue<int>("speed", 100);
 }
 static bool cheating() {
-    return isOn("noclip") || speed() != 100;
+    return isOn("noclip") || isOn("safe-mode") || speed() != 100;
 }
 static void applySpeed() {
     CCDirector::sharedDirector()->getScheduler()->setTimeScale(speed() / 100.f);
 }
 
 class ModMenu : public CCLayerColor {
+    static constexpr float W = 108.f;
+    static constexpr float ROW = 18.f;
+    static constexpr float BAR = 15.f;
+
     std::vector<CCNode*> m_windows;
     CCNode* m_dragging = nullptr;
     CCLabelBMFont* m_speedLabel = nullptr;
 
+    static CCLabelBMFont* text(char const* str) {
+        auto label = CCLabelBMFont::create(str, "bigFont.fnt");
+        label->limitLabelWidth(W - 10.f, .28f, .1f);
+        return label;
+    }
+
     CCNode* makeWindow(char const* title, CCPoint pos, int rows) {
-        float h = 26.f + rows * 26.f;
+        float h = BAR + rows * ROW + 4.f;
         auto win = CCNode::create();
-        win->setContentSize({130.f, h});
+        win->setContentSize({W, h});
         win->setPosition(pos - ccp(0.f, h));
 
-        auto bg = CCLayerColor::create({20, 20, 28, 235}, 130.f, h);
-        win->addChild(bg);
-        auto bar = CCLayerColor::create({90, 60, 200, 255}, 130.f, 22.f);
-        bar->setPosition({0.f, h - 22.f});
+        win->addChild(CCLayerColor::create({20, 20, 28, 235}, W, h));
+        auto bar = CCLayerColor::create({90, 60, 200, 255}, W, BAR);
+        bar->setPosition({0.f, h - BAR});
         win->addChild(bar);
-        auto label = CCLabelBMFont::create(title, "bigFont.fnt");
-        label->setScale(.4f);
-        label->setPosition({65.f, h - 11.f});
+        auto label = text(title);
+        label->setPosition({W / 2, h - BAR / 2});
         win->addChild(label);
 
         auto menu = CCMenu::create();
@@ -52,10 +61,8 @@ class ModMenu : public CCLayerColor {
         return win;
     }
 
-    static CCLabelBMFont* text(char const* str) {
-        auto label = CCLabelBMFont::create(str, "bigFont.fnt");
-        label->limitLabelWidth(115.f, .4f, .1f);
-        return label;
+    static float rowY(CCNode* win, int row) {
+        return win->getContentSize().height - BAR - ROW / 2 - row * ROW - 2.f;
     }
 
     void addButton(CCNode* win, CCNode* node, CCPoint pos, std::function<void()> fn) {
@@ -67,53 +74,65 @@ class ModMenu : public CCLayerColor {
     void addToggle(CCNode* win, int row, char const* name, char const* key) {
         auto label = text(name);
         label->setColor(isOn(key) ? ccc3(80, 255, 120) : ccc3(255, 255, 255));
-        float y = win->getContentSize().height - 36.f - row * 26.f;
-        this->addButton(win, label, {65.f, y}, [label, key] {
+        this->addButton(win, label, {W / 2, rowY(win, row)}, [label, key] {
             bool value = !isOn(key);
             Mod::get()->setSavedValue(key, value);
             label->setColor(value ? ccc3(80, 255, 120) : ccc3(255, 255, 255));
         });
     }
 
-    void changeSpeed(int delta) {
-        int value = std::clamp(speed() + delta, 10, 300);
-        if (delta == 0) value = 100;
+    void setSpeed(int value) {
+        value = std::clamp(value, 10, 300);
         Mod::get()->setSavedValue("speed", value);
         m_speedLabel->setString(fmt::format("{}%", value).c_str());
         applySpeed();
     }
 
     bool init() override {
-        if (!CCLayerColor::initWithColor({0, 0, 0, 120})) return false;
+        if (!CCLayerColor::initWithColor({0, 0, 0, 90})) return false;
         auto size = CCDirector::sharedDirector()->getWinSize();
-        float top = size.height - 45.f;
+        float top = size.height - 40.f;
 
-        auto player = this->makeWindow("Jogador", {10.f, top}, 3);
+        auto player = this->makeWindow("Jogador", {5.f, top}, 6);
         this->addToggle(player, 0, "Noclip", "noclip");
         this->addToggle(player, 1, "Sem efeito morte", "no-death-fx");
-        this->addToggle(player, 2, "Esconder icone", "hide-player");
+        this->addToggle(player, 2, "Sem efeito spawn", "no-spawn-fx");
+        this->addToggle(player, 3, "Esconder icone", "hide-player");
+        this->addToggle(player, 4, "Sem rastro", "no-trail");
+        this->addToggle(player, 5, "Sem rastro wave", "no-wave-trail");
 
-        auto level = this->makeWindow("Fase", {150.f, top}, 2);
+        auto level = this->makeWindow("Fase", {118.f, top}, 6);
         this->addToggle(level, 0, "Sem tentativas", "hide-attempts");
-        this->addToggle(level, 1, "Aviso de cheat", "indicator");
+        this->addToggle(level, 1, "Sem porcentagem", "hide-percent");
+        this->addToggle(level, 2, "Sem barra", "hide-bar");
+        this->addToggle(level, 3, "Sem tremor", "no-shake");
+        this->addToggle(level, 4, "Sem glitter", "no-glitter");
+        this->addToggle(level, 5, "Sem aviso recorde", "no-new-best");
 
-        auto spd = this->makeWindow("Velocidade", {290.f, top}, 3);
-        float h = spd->getContentSize().height;
+        auto extra = this->makeWindow("Extras", {231.f, top}, 2);
+        this->addToggle(extra, 0, "Aviso de cheat", "indicator");
+        this->addToggle(extra, 1, "Modo seguro", "safe-mode");
+
+        auto spd = this->makeWindow("Velocidade", {344.f, top}, 4);
         m_speedLabel = CCLabelBMFont::create(fmt::format("{}%", speed()).c_str(), "bigFont.fnt");
-        m_speedLabel->setScale(.5f);
-        m_speedLabel->setPosition({65.f, h - 36.f});
+        m_speedLabel->setScale(.35f);
+        m_speedLabel->setPosition({W / 2, rowY(spd, 0)});
         spd->addChild(m_speedLabel);
-        this->addButton(spd, text("- 10"), {35.f, h - 62.f}, [this] { this->changeSpeed(-10); });
-        this->addButton(spd, text("+ 10"), {95.f, h - 62.f}, [this] { this->changeSpeed(10); });
-        this->addButton(spd, text("Normal"), {65.f, h - 88.f}, [this] { this->changeSpeed(0); });
+        this->addButton(spd, text("- 10"), {28.f, rowY(spd, 1)}, [this] { this->setSpeed(speed() - 10); });
+        this->addButton(spd, text("+ 10"), {80.f, rowY(spd, 1)}, [this] { this->setSpeed(speed() + 10); });
+        this->addButton(spd, text("50%"), {28.f, rowY(spd, 2)}, [this] { this->setSpeed(50); });
+        this->addButton(spd, text("200%"), {80.f, rowY(spd, 2)}, [this] { this->setSpeed(200); });
+        this->addButton(spd, text("Normal"), {W / 2, rowY(spd, 3)}, [this] { this->setSpeed(100); });
 
         auto closeMenu = CCMenu::create();
         closeMenu->setPosition({0.f, 0.f});
         closeMenu->setTouchPriority(-501);
-        auto close = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("Fechar"), [this](auto) {
+        auto sprite = ButtonSprite::create("Fechar (M)");
+        sprite->setScale(.5f);
+        auto close = CCMenuItemExt::createSpriteExtra(sprite, [this](auto) {
             this->close();
         });
-        close->setPosition({size.width / 2, 25.f});
+        close->setPosition({size.width / 2, 18.f});
         closeMenu->addChild(close);
         this->addChild(closeMenu);
 
@@ -139,11 +158,11 @@ class ModMenu : public CCLayerColor {
         for (auto win : m_windows) {
             auto p = win->convertToNodeSpace(touch->getLocation());
             auto s = win->getContentSize();
-            if (p.x >= 0 && p.x <= s.width && p.y >= s.height - 22.f && p.y <= s.height) {
+            if (p.x >= 0 && p.x <= s.width && p.y >= s.height - BAR && p.y <= s.height) {
                 m_dragging = win;
             }
         }
-        return true; // bloqueia toques no jogo atras
+        return true;
     }
 
     void ccTouchMoved(CCTouch* touch, CCEvent*) override {
@@ -153,9 +172,13 @@ class ModMenu : public CCLayerColor {
     }
 
 public:
-    static void open() {
+    static void toggle() {
         auto scene = CCDirector::sharedDirector()->getRunningScene();
-        if (!scene || scene->getChildByID("pocket-menu"_spr)) return;
+        if (!scene) return;
+        if (auto old = scene->getChildByID("pocket-menu"_spr)) {
+            old->removeFromParentAndCleanup(true);
+            return;
+        }
         auto ret = new ModMenu();
         if (ret->init()) {
             ret->autorelease();
@@ -170,13 +193,29 @@ static void addOpenButton(CCNode* parent) {
     auto size = CCDirector::sharedDirector()->getWinSize();
     auto menu = CCMenu::create();
     menu->setPosition({0.f, 0.f});
-    auto btn = CCMenuItemExt::createSpriteExtra(ButtonSprite::create("PM"), [](auto) {
-        ModMenu::open();
+    auto sprite = ButtonSprite::create("PM");
+    sprite->setScale(.5f);
+    auto btn = CCMenuItemExt::createSpriteExtra(sprite, [](auto) {
+        ModMenu::toggle();
     });
-    btn->setPosition({30.f, size.height - 25.f});
+    btn->setPosition({20.f, size.height - 18.f});
     menu->addChild(btn);
     parent->addChild(menu, 100);
 }
+
+class $modify(CCKeyboardDispatcher) {
+    bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool repeat, double time) {
+        // so no menu inicial e na fase, para nao atrapalhar quando digitar
+        if (key == KEY_M && down && !repeat) {
+            auto scene = CCDirector::sharedDirector()->getRunningScene();
+            if (scene && (PlayLayer::get() || scene->getChildByType<MenuLayer>(0))) {
+                ModMenu::toggle();
+                return true;
+            }
+        }
+        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, repeat, time);
+    }
+};
 
 class $modify(MenuLayer) {
     bool init() {
@@ -191,6 +230,12 @@ class $modify(PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
         addOpenButton(this);
+    }
+};
+
+class $modify(GJBaseGameLayer) {
+    void shakeCamera(float duration, float strength, float interval) {
+        if (!isOn("no-shake")) GJBaseGameLayer::shakeCamera(duration, strength, interval);
     }
 };
 
@@ -211,9 +256,14 @@ class $modify(PMPlayLayer, PlayLayer) {
         if (cheating()) m_fields->cheated = true;
 
         if (m_attemptLabel) m_attemptLabel->setVisible(!isOn("hide-attempts"));
-        if (isOn("hide-player")) {
-            if (m_player1) m_player1->setVisible(false);
-            if (m_player2) m_player2->setVisible(false);
+        if (m_percentageLabel && isOn("hide-percent")) m_percentageLabel->setVisible(false);
+        if (m_progressBar && isOn("hide-bar")) m_progressBar->setVisible(false);
+
+        for (PlayerObject* p : {m_player1, m_player2}) {
+            if (!p) continue;
+            if (isOn("hide-player")) p->setVisible(false);
+            if (isOn("no-trail") && p->m_regularTrail) p->m_regularTrail->setVisible(false);
+            if (isOn("no-wave-trail") && p->m_waveTrail) p->m_waveTrail->setVisible(false);
         }
 
         if (!m_fields->indicator) {
@@ -227,14 +277,22 @@ class $modify(PMPlayLayer, PlayLayer) {
         m_fields->indicator->setVisible(isOn("indicator") && m_fields->cheated);
     }
 
+    void toggleGlitter(bool visible) {
+        PlayLayer::toggleGlitter(visible && !isOn("no-glitter"));
+    }
+
+    void showNewBest(bool newReward, int orbs, int diamonds, bool demonKey, bool noRetry, bool noTitle) {
+        if (!isOn("no-new-best")) {
+            PlayLayer::showNewBest(newReward, orbs, diamonds, demonKey, noRetry, noTitle);
+        }
+    }
+
     void destroyPlayer(PlayerObject* player, GameObject* object) {
-        // o primeiro "obstaculo" e o anticheat do jogo: deixar passar
         if (!m_fields->antiCheat) m_fields->antiCheat = object;
         if (object != m_fields->antiCheat && isOn("noclip")) {
             m_fields->cheated = true;
             return;
         }
-        // modo seguro: com cheat, conta como teste e nao salva progresso
         bool old = m_isTestMode;
         if (m_fields->cheated) m_isTestMode = true;
         PlayLayer::destroyPlayer(player, object);
@@ -252,5 +310,9 @@ class $modify(PMPlayLayer, PlayLayer) {
 class $modify(PlayerObject) {
     void playDeathEffect() {
         if (!isOn("no-death-fx")) PlayerObject::playDeathEffect();
+    }
+
+    void playSpawnEffect() {
+        if (!isOn("no-spawn-fx")) PlayerObject::playSpawnEffect();
     }
 };
